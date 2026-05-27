@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/MovieSearch.Shared/MovieSearch.Shared.csproj" />
+  <Project Path="src/MovieSearch.Tests/MovieSearch.Tests.csproj" />
+  <Project Path="src/MovieSearch.Client/MovieSearch.Client.csproj" />
+  <Project Path="src/MovieSearch/MovieSearch.csproj" />
+</Solution>

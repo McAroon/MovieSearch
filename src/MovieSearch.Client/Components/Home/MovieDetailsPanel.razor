@@ -1,0 +1,71 @@
+@if (IsLoadingDetails || SelectedMovie is not null)
+{
+    <div class="movie-details-panel">
+        @if (IsLoadingDetails)
+        {
+            <MudStack Class="movie-details-layout movie-details-layout--loading" Spacing="2">
+                <MudStack Row="true"
+                          AlignItems="AlignItems.Center"
+                          Spacing="1"
+                          Class="movie-details-loading-status"
+                          role="status"
+                          aria-live="polite"
+                          aria-label="Loading movie details">
+                    <MudProgressCircular Indeterminate="true" Color="Color.Secondary" Size="Size.Small" />
+                    <MudText Typo="Typo.body2">Loading movie details...</MudText>
+                </MudStack>
+                <div class="movie-details-content-grid">
+                    <MudStack Spacing="1" Class="movie-details-text-placeholders">
+                        <MudSkeleton Width="70%" Height="32px" />
+                        <MudSkeleton Width="45%" Height="20px" />
+                        <MudSkeleton Width="55%" Height="20px" />
+                        <MudSkeleton Width="50%" Height="20px" />
+                        <MudSkeleton Width="60%" Height="20px" />
+                        <MudSkeleton Width="100%" Height="20px" />
+                        <MudSkeleton Width="100%" Height="20px" />
+                        <MudSkeleton Width="90%" Height="20px" />
+                    </MudStack>
+                    <div class="movie-details-poster-placeholder" aria-hidden="true">
+                        <MudSkeleton Width="100%" Height="360px" />
+                    </div>
+                </div>
+            </MudStack>
+        }
+        else if (SelectedMovie is not null)
+        {
+            <div class="movie-details-layout">
+                <div class="movie-details-content-grid">
+                    <MudStack Spacing="1" Class="movie-details-text-content">
+                        <MudText Typo="Typo.h6">@SelectedMovie.Title (@SelectedMovie.Year)</MudText>
+                        <MudText Typo="Typo.body2"><strong>IMDb Rating:</strong> @SelectedMovie.ImdbRating</MudText>
+                        <MudText Typo="Typo.body2"><strong>Genre:</strong> @SelectedMovie.Genre</MudText>
+                        <MudText Typo="Typo.body2"><strong>Runtime:</strong> @SelectedMovie.Runtime</MudText>
+                        <MudText Typo="Typo.body2"><strong>Director:</strong> @SelectedMovie.Director</MudText>
+                        <MudText Typo="Typo.body2" Class="movie-details-imdb-row">
+                            <strong>Link:</strong>
+                            <a href="@($"https://www.imdb.com/title/{SelectedMovie.ImdbId}/")"
+                               class="movie-details-imdb-link"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                View on IMDb <MudIcon Size="Size.Small" Icon="@Icons.Material.Filled.OpenInNew" Class="movie-details-imdb-icon" />
+                            </a>
+                        </MudText>
+                        <MudText Typo="Typo.body2">@SelectedMovie.Plot</MudText>
+                    </MudStack>
+                    @if (!string.IsNullOrWhiteSpace(SelectedMovie.PosterUrl))
+                    {
+                        <MudImage Class="movie-details-poster-image"
+                                  Src="@SelectedMovie.PosterUrl"
+                                  Alt="@($"Poster for {SelectedMovie.Title}")"
+                                  Fluid="true" />
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsLoadingDetails { get; set; }
+    [Parameter] public MovieDetails? SelectedMovie { get; set; }
+}

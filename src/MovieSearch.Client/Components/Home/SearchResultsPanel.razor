@@ -1,0 +1,58 @@
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h6" Class="mb-2">Results</MudText>
+    @if (IsSearching)
+    {
+        <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (Results.Count == 0)
+    {
+        @if (HasSearchAttempt)
+        {
+            <MudText Typo="Typo.body2">No movies found for "@SearchTerm".</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2">No results yet. Search by title to load movies.</MudText>
+        }
+    }
+    else
+    {
+        <MudList T="string">
+            @foreach (var movie in Results)
+            {
+                <MudListItem T="string" OnClick="() => MovieSelected.InvokeAsync(movie.ImdbId)">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                        @if (HasPoster(movie.PosterUrl))
+                        {
+                            <MudImage
+                                Src="@movie.PosterUrl"
+                                Alt="@($"Poster for {movie.Title}")"
+                                Width="40"
+                                Height="60" />
+                        }
+                        else
+                        {
+                            <div style="width: 40px; height: 60px;"></div>
+                        }
+                        <MudText>@movie.Title (@movie.Year)</MudText>
+                    </MudStack>
+                </MudListItem>
+            }
+        </MudList>
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public bool IsSearching { get; set; }
+    [Parameter] public bool HasSearchAttempt { get; set; }
+    [Parameter] public string? SearchTerm { get; set; }
+    [Parameter] public IReadOnlyList<MovieSearchItem> Results { get; set; } = [];
+
+    [Parameter] public EventCallback<string> MovieSelected { get; set; }
+
+    private static bool HasPoster(string? posterUrl)
+    {
+        return !string.IsNullOrWhiteSpace(posterUrl)
+            && !string.Equals(posterUrl.Trim(), "N/A", StringComparison.OrdinalIgnoreCase);
+    }
+}

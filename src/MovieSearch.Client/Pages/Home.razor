@@ -1,0 +1,177 @@
+﻿@page "/"
+@implements IDisposable
+@using MovieSearch.Client.Components.Home
+
+<PageTitle>Movie Search</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">Search Movies</MudText>
+
+<SearchPanel SearchTerm="@_searchTerm"
+             SearchTermChanged="OnSearchTermChangedAsync"
+             RecentSearches="RecentSearches"
+             ShouldShowRecentSearches="ShouldShowRecentSearches"
+             SearchInputFocused="HandleSearchInputFocus"
+             SearchInputBlurred="HandleSearchInputBlur"
+             SearchFromHistory="SearchFromHistoryAsync" />
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <MudAlert Severity="Severity.Error" Dense="true" Class="mb-3">@_error</MudAlert>
+}
+
+<MudGrid>
+    <MudItem xs="12">
+        <SearchResultsPanel IsSearching="_isSearching"
+                            HasSearchAttempt="_hasSearchAttempt"
+                            SearchTerm="@_searchTerm"
+                            Results="_results"
+                            MovieSelected="SelectMovieAsync" />
+
+        <MovieDetailsDialog @bind-Visible="IsMovieDetailsModalOpen"
+                            IsLoadingDetails="_isLoadingDetails"
+                            SelectedMovie="_selectedMovie" />
+    </MudItem>
+</MudGrid>
+
+@code {
+    [Inject] public required IMoviesApiClient MoviesApiClient { get; set; }
+    [Inject] public required ISearchHistoryApiClient SearchHistoryApiClient { get; set; }
+    
+    [PersistentState]
+    public IReadOnlyList<string>? RecentSearches { get; set; }
+
+    private string? _searchTerm;
+    private string? _error;
+    private bool _isSearching;
+    private bool _isLoadingDetails;
+    private List<MovieSearchItem> _results = [];
+    private MovieDetails? _selectedMovie;
+    private CancellationTokenSource? _searchDebounceCts;
+    private bool _isSearchInputFocused;
+    private bool _hasSearchAttempt;
+
+    private static readonly TimeSpan SearchDebounceDelay = TimeSpan.FromMilliseconds(500);
+
+    private bool IsMovieDetailsModalOpen
+    {
+        get;
+        set
+        {
+            field = value;
+
+            if (!value)
+            {
+                _selectedMovie = null;
+                _isLoadingDetails = false;
+            }
+        }
+    }
+
+    private bool ShouldShowRecentSearches =>
+        _isSearchInputFocused
+        && string.IsNullOrWhiteSpace(_searchTerm)
+        && RecentSearches is { Count: > 0 };
+
+    protected override async Task OnInitializedAsync()
+    {
+        RecentSearches ??= await SearchHistoryApiClient.GetRecentAsync() ?? [];
+    }
+
+    private async Task OnSearchTermChangedAsync(string? value)
+    {
+        _searchTerm = value;
+
+        _searchDebounceCts?.Cancel();
+        _searchDebounceCts?.Dispose();
+
+        _searchDebounceCts = new CancellationTokenSource();
+        var cancellationToken = _searchDebounceCts.Token;
+
+        try
+        {
+            await Task.Delay(SearchDebounceDelay, cancellationToken);
+            await SearchAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task SearchAsync(CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(_searchTerm))
+        {
+            _results = [];
+            IsMovieDetailsModalOpen = false;
+            _error = null;
+            _hasSearchAttempt = false;
+            return;
+        }
+
+        _isSearching = true;
+        _error = null;
+
+        try
+        {
+            _results = (await MoviesApiClient.SearchAsync(_searchTerm, cancellationToken)).ToList();
+            IsMovieDetailsModalOpen = false;
+            _hasSearchAttempt = true;
+
+            RecentSearches = await SearchHistoryApiClient.GetRecentAsync(cancellationToken) ?? [];
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isSearching = false;
+        }
+    }
+
+    private async Task SelectMovieAsync(string imdbId)
+    {
+        IsMovieDetailsModalOpen = true;
+        _isLoadingDetails = true;
+        _error = null;
+
+        try
+        {
+            _selectedMovie = await MoviesApiClient.GetDetailsAsync(imdbId);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isLoadingDetails = false;
+        }
+    }
+
+    private async Task SearchFromHistoryAsync(string query)
+    {
+        _searchTerm = query;
+        _isSearchInputFocused = false;
+        await SearchAsync();
+    }
+
+    private void HandleSearchInputFocus()
+    {
+        _isSearchInputFocused = true;
+    }
+
+    private void HandleSearchInputBlur(FocusEventArgs _)
+    {
+        _isSearchInputFocused = false;
+    }
+
+    public void Dispose()
+    {
+        _searchDebounceCts?.Cancel();
+        _searchDebounceCts?.Dispose();
+    }
+}

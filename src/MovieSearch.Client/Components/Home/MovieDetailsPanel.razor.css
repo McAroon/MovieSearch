@@ -1,0 +1,50 @@
+.movie-details-panel {
+    min-height: 420px;
+}
+
+.movie-details-layout {
+    min-height: 100%;
+}
+
+.movie-details-content-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.movie-details-loading-status {
+    min-height: 32px;
+}
+
+.movie-details-poster-placeholder {
+    max-width: 240px;
+}
+
+.movie-details-poster-image {
+    max-width: 240px;
+}
+
+.movie-details-imdb-link {
+    color: var(--mud-palette-info);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: 0.35rem;
+    text-decoration: underline;
+    vertical-align: middle;
+}
+
+.movie-details-imdb-icon {
+    line-height: 1;
+}
+
+.movie-details-imdb-link:hover {
+    color: var(--mud-palette-info-darken);
+}
+
+@media (min-width: 900px) {
+    .movie-details-content-grid {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+    }
+}

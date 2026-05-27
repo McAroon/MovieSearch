@@ -1,0 +1,42 @@
+<MudPaper Class="pa-4 mb-4">
+    <MudTextField T="string"
+                  Value="SearchTerm"
+                  ValueChanged="SearchTermChanged"
+                  Label="Enter movie title"
+                  Variant="Variant.Outlined"
+                  Immediate="true"
+                  @onfocus="HandleSearchInputFocusAsync"
+                  OnBlur="SearchInputBlurred"
+                  Clearable="true"
+                  Class="w-100" />
+
+    @if (ShouldShowRecentSearches)
+    {
+        <MudPaper Elevation="0">
+            <MudList T="string" Dense="true">
+                @foreach (var recent in RecentSearches!)
+                {
+                    <MudListItem T="string" @onmousedown="() => SearchFromHistory.InvokeAsync(recent)">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                            <MudIcon Size="Size.Small" Icon="@Icons.Material.Filled.History" />
+                            <MudText>@recent</MudText>
+                        </MudStack>
+                    </MudListItem>
+                }
+            </MudList>
+        </MudPaper>
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public string? SearchTerm { get; set; }
+    [Parameter] public IReadOnlyList<string>? RecentSearches { get; set; }
+    [Parameter] public bool ShouldShowRecentSearches { get; set; }
+
+    [Parameter] public EventCallback<string?> SearchTermChanged { get; set; }
+    [Parameter] public EventCallback SearchInputFocused { get; set; }
+    [Parameter] public EventCallback<FocusEventArgs> SearchInputBlurred { get; set; }
+    [Parameter] public EventCallback<string> SearchFromHistory { get; set; }
+
+    private Task HandleSearchInputFocusAsync() => SearchInputFocused.InvokeAsync();
+}
